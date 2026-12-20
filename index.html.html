@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="theme-color" content="#111317" />
+  <title>BAR BIBLE</title>
+  <style>
+    :root {
+      --bg: #111317;
+      --card: #181c24;
+      --card2: #1f2430;
+      --line: #283040;
+      --gold: #f5c451;
+      --text: #eef1f6;
+      --muted: #9aa3b5;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 78px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(17, 19, 23, 0.96);
+      border-bottom: 1px solid var(--line);
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+    header h1 { margin: 0; font-size: 20px; color: var(--gold); letter-spacing: 0.5px; }
+    header span { font-size: 12px; color: var(--muted); }
+    .toolbar { padding: 12px 14px 6px; }
+    input, textarea, select {
+      width: 100%;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+    .chips {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 0 14px 10px;
+      scrollbar-width: none;
+    }
+    .chip {
+      flex: 0 0 auto;
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .chip.active { background: var(--gold); color: #111317; font-weight: 700; border-color: var(--gold); }
+    .list { padding: 6px 14px; display: grid; gap: 10px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+      cursor: pointer;
+    }
+    .card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .card-title { font-size: 16px; font-weight: 700; }
+    .badge {
+      background: var(--gold);
+      color: #111317;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+    .meta { color: var(--muted); font-size: 12px; margin-top: 5px; }
+    .note { color: #d6dce8; font-size: 13px; margin-top: 6px; white-space: pre-line; }
+    .btn {
+      width: 100%;
+      background: var(--gold);
+      color: #111317;
+      border: none;
+      border-radius: 10px;
+      padding: 12px;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--line);
+    }
+    .row-btns { display: flex; gap: 8px; margin-bottom: 10px; }
+    .row-btns .btn { margin-bottom: 0; }
+    nav {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      background: #151820;
+      border-top: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      z-index: 20;
+    }
+    nav button {
+      background: none;
+      border: none;
+      color: var(--muted);
+      padding: 14px 6px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    nav button.active { color: var(--gold); }
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      z-index: 30;
+      overflow-y: auto;
+      padding: 16px;
+      display: none;
+    }
+    .modal.open { display: block; }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .modal-head h2 { margin: 0; font-size: 20px; }
+    .close-btn { background: var(--card2); color: var(--gold); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; font-weight: 700; }
+    .dual { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 640px) { .dual { grid-template-columns: 1fr; } }
+    .pane {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .pane.custom { border-color: var(--gold); }
+    .pane h3 { margin: 0 0 8px; font-size: 14px; color: var(--gold); }
+    .pane ul { margin: 8px 0 0; padding-left: 18px; font-size: 13px; }
+    .pane li { margin-bottom: 4px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>BAR BIBLE</h1>
+    <span id="stats"></span>
+  </header>
+
+  <main id="view-cocktails">
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="칵테일 또는 기주 검색 (예: Negroni, Gin)" />
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="list" id="cocktail-list"></div>
+  </main>
+
+  <main id="view-whisky" style="display:none">
+    <div class="toolbar">
+      <button class="btn" onclick="openWhiskyModal()">+ 위스키 추가</button>
+      <div class="row-btns">
+        <button class="btn btn-ghost" onclick="exportBackup()">JSON 백업 복사</button>
+        <button class="btn btn-ghost" onclick="importBackup()">JSON 복원</button>
+      </div>
+    </div>
+    <div class="list" id="whisky-list"></div>
+  </main>
+
+  <main id="view-wine" style="display:none">
+    <div class="toolbar">
+      <button class="btn" onclick="openWineModal()">+ 와인 추가</button>
+    </div>
+    <div class="list" id="wine-list"></div>
+  </main>
+
+  <nav>
+    <button id="tab-cocktails" class="active" onclick="switchTab('cocktails')">IBA 칵테일</button>
+    <button id="tab-whisky" onclick="switchTab('whisky')">위스키</button>
+    <button id="tab-wine" onclick="switchTab('wine')">와인</button>
+  </nav>
+
+  <!-- 칵테일 상세/비교/편집 모달 -->
+  <div class="modal" id="cocktail-modal">
+    <div class="modal-head">
+      <h2 id="cm-title"></h2>
+      <button class="close-btn" onclick="closeModal('cocktail-modal')">닫기</button>
+    </div>
+    <div class="row-btns">
+      <button class="btn" id="btn-dual" onclick="setDetailMode('dual')">IBA vs 내 레시피</button>
+      <button class="btn btn-ghost" id="btn-edit" onclick="setDetailMode('edit')">내 레시피 등록/수정</button>
+    </div>
+    <div id="cm-dual" class="dual"></div>
+    <div id="cm-edit" style="display:none">
+      <label>레시피 제목</label>
+      <input id="ed-title" />
+      <label>기법</label>
+      <input id="ed-method" />
+      <label>글라스</label>
+      <input id="ed-glass" />
+      <label>가니쉬</label>
+      <input id="ed-garnish" />
+      <label>재료 (줄마다 "재료: 용량")</label>
+      <textarea id="ed-ingredients" rows="6"></textarea>
+      <label>메모 / 비율 팁</label>
+      <textarea id="ed-memo" rows="3"></textarea>
+      <button class="btn" onclick="saveCustomRecipe()">저장하기</button>
+    </div>
+  </div>
+
+  <!-- 위스키 추가 모달 -->
+  <div class="modal" id="whisky-modal">
+    <div class="modal-head">
+      <h2>위스키 추가</h2>
+      <button class="close-btn" onclick="closeModal('whisky-modal')">닫기</button>
+    </div>
+    <label>이름</label><input id="w-name" placeholder="예: Glenfiddich 15" />
+    <label>지역 / 증류소</label><input id="w-region" placeholder="예: Speyside / Glenfiddich" />
+    <label>오크 구성</label><input id="w-oak" placeholder="예: American oak + European sherry oak" />
+    <label>ABV / 칠필터 / 수입사</label><input id="w-spec" placeholder="예: 40% / Chill-filtered / William Grant" />
+    <label>테이스팅 노트</label><textarea id="w-notes" rows="3"></textarea>
+    <button class="btn" onclick="addWhisky()">추가 완료</button>
+  </div>
+
+  <!-- 와인 추가 모달 -->
+  <div class="modal" id="wine-modal">
+    <div class="modal-head">
+      <h2>와인 추가</h2>
+      <button class="close-btn" onclick="closeModal('wine-modal')">닫기</button>
+    </div>
+    <label>와인명</label><input id="wine-name" />
+    <label>산지 / 빈티지</label><input id="wine-region" placeholder="예: Bordeaux / 2019" />
+    <label>품종</label><input id="wine-varietal" />
+    <label>테이스팅 노트</label><textarea id="wine-notes" rows="3"></textarea>
+    <button class="btn" onclick="addWine()">추가 완료</button>
+  </div>
+
+  <script>
+    const RAW_IBA = [
+      ['Alexander','The Unforgettables','Brandy','Shake & strain','Cocktail','Grated nutmeg',['Cognac: 30ml','Crème de cacao (dark): 30ml','Fresh cream: 30ml']],
+      ['Americano','The Unforgettables','Bitter','Build','Old Fashioned','Orange slice & lemon twist',['Campari: 30ml','Sweet Vermouth: 30ml','Soda water: Splash']],
+      ['Angel Face','The Unforgettables','Gin','Shake & strain','Cocktail','None',['Gin: 30ml','Apricot brandy: 30ml','Calvados: 30ml']],
+      ['Aviation','The Unforgettables','Gin','Shake & strain','Cocktail','Maraschino cherry',['Gin: 45ml','Maraschino Luxardo: 15ml','Violet liqueur: 1 dash','Fresh lemon juice: 15ml']],
+      ['Between the Sheets','The Unforgettables','Brandy','Shake & strain','Cocktail','None',['Cognac: 30ml','Rum (white): 30ml','Triple sec: 30ml','Fresh lemon juice: 20ml']],
+      ['Boulevardier','The Unforgettables','Whiskey','Stir & strain','Old Fashioned','Orange twist',['Bourbon or Rye whiskey: 45ml','Bitter Campari: 30ml','Sweet red vermouth: 30ml']],
+      ['Brandy Crusta','The Unforgettables','Brandy','Stir & strain','Cocktail','Lemon peel & sugar rim',['Cognac: 52.5ml','Maraschino liqueur: 7.5ml','Curaçao: 1 dash','Fresh lemon juice: 15ml','Sugar syrup: 1 bar spoon']],
+      ['Casino','The Unforgettables','Gin','Shake & strain','Cocktail','Lemon twist & cherry',['Old Tom Gin: 40ml','Maraschino liqueur: 10ml','Lemon juice: 10ml','Orange bitters: 2 dashes']],
+      ['Clover Club','The Unforgettables','Gin','Shake & strain','Cocktail','Fresh raspberries',['Gin: 45ml','Raspberry syrup: 15ml','Lemon juice: 15ml','Egg white: Few drops']],
+      ['Daiquiri','The Unforgettables','Rum','Shake & strain','Cocktail','Lime wheel',['White rum: 60ml','Simple syrup: 20ml','Fresh lime juice: 20ml']],
+      ['Dry Martini','The Unforgettables','Gin','Stir & strain','Cocktail','Olive or lemon twist',['Gin: 60ml','Dry vermouth: 10ml']],
+      ['Gin Fizz','The Unforgettables','Gin','Shake & strain','Highball','Lemon slice',['Gin: 45ml','Fresh lemon juice: 30ml','Sugar syrup: 10ml','Soda water: 80ml']],
+      ['Hanky Panky','The Unforgettables','Gin','Stir & strain','Cocktail','Orange twist',['Gin: 45ml','Sweet red vermouth: 45ml','Fernet-Branca: 7.5ml']],
+      ['John Collins','The Unforgettables','Gin','Build','Highball','Lemon slice & cherry',['Gin: 45ml','Fresh lemon juice: 30ml','Sugar syrup: 15ml','Club soda: 60ml']],
+      ['Last Word','The Unforgettables','Gin','Shake & strain','Cocktail','None',['Gin: 22.5ml','Green Chartreuse: 22.5ml','Maraschino Luxardo: 22.5ml','Fresh lime juice: 22.5ml']],
+      ['Manhattan','The Unforgettables','Whiskey','Stir & strain','Cocktail','Cherry',['Sweet vermouth: 20ml','Rye whiskey: 50ml','Angostura bitters: 1 dash']],
+      ['Mary Pickford','The Unforgettables','Rum','Shake & strain','Cocktail','Cherry',['White rum: 45ml','Pineapple juice: 45ml','Maraschino liqueur: 7.5ml','Grenadine syrup: 5ml']],
+      ['Monkey Gland','The Unforgettables','Gin','Shake & strain','Cocktail','None',['Gin: 45ml','Orange juice: 30ml','Absinthe: 2 drops','Grenadine syrup: 2 drops']],
+      ['Negroni','The Unforgettables','Gin','Stir & strain','Old Fashioned','Half orange slice',['Gin: 30ml','Campari: 30ml','Sweet red vermouth: 30ml']],
+      ['Old Fashioned','The Unforgettables','Whiskey','Build','Old Fashioned','Orange slice & cherry',['Bourbon or rye whiskey: 45ml','Angostura bitters: 2 dashes','Sugar: 1 cube','Water: Few dashes']],
+      ['Paradise','The Unforgettables','Gin','Shake & strain','Cocktail','None',['Gin: 35ml','Apricot brandy: 20ml','Orange juice: 15ml']],
+      ['Planter’s Punch','The Unforgettables','Rum','Build','Highball','Pineapple & cherry',['Dark rum: 45ml','Fresh lime juice: 15ml','Sugar cane juice: 30ml']],
+      ['Porto Flip','The Unforgettables','Fortified','Shake & strain','Cocktail','Grated nutmeg',['Brandy: 15ml','Red port: 45ml','Egg yolk: 10ml']],
+      ['Ramoz Gin Fizz','The Unforgettables','Gin','Shake & strain','Highball','Orange blossom water',['Gin: 45ml','Lime juice: 15ml','Lemon juice: 15ml','Sugar syrup: 30ml','Cream: 60ml','Egg white: 30ml','Soda water: Splash']],
+      ['Rusty Nail','The Unforgettables','Whiskey','Stir & strain','Old Fashioned','Lemon twist',['Scotch whisky: 45ml','Drambuie: 25ml']],
+      ['Sazerac','The Unforgettables','Whiskey','Stir & strain','Old Fashioned','Lemon peel',['Cognac: 50ml','Absinthe: 10ml','Peychaud’s bitters: 2 dashes','Sugar: 1 cube']],
+      ['Sidecar','The Unforgettables','Brandy','Shake & strain','Cocktail','None',['Cognac: 50ml','Triple sec: 20ml','Fresh lemon juice: 20ml']],
+      ['Stinger','The Unforgettables','Brandy','Stir & strain','Cocktail','None',['Cognac: 50ml','White crème de menthe: 20ml']],
+      ['Tuxedo','The Unforgettables','Gin','Stir & strain','Cocktail','Cherry & lemon twist',['Old Tom Gin: 30ml','Dry vermouth: 30ml','Maraschino liqueur: 1 bar spoon','Absinthe: 1/4 bar spoon','Bitters: 3 dashes']],
+      ['Vieux Carré','The Unforgettables','Whiskey','Stir & strain','Old Fashioned','Orange twist',['Rye whiskey: 30ml','Cognac: 30ml','Sweet vermouth: 30ml','Bénédictine: 1 bar spoon','Peychaud’s bitters: 2 dashes']],
+      ['Bellini','Contemporary Classics','Sparkling','Pour & stir','Flute','None',['Prosecco: 100ml','Fresh white peach purée: 50ml']],
+      ['Black Russian','Contemporary Classics','Vodka','Build','Old Fashioned','None',['Vodka: 50ml','Coffee liqueur: 20ml']],
+      ['Bloody Mary','Contemporary Classics','Vodka','Build','Highball','Celery & lemon',['Vodka: 45ml','Tomato juice: 90ml','Lemon juice: 15ml','Worcestershire sauce: 2-3 dashes','Tabasco: Drop']],
+      ['Caipirinha','Contemporary Classics','Rum','Muddle & build','Old Fashioned','Lime wedges',['Cachaça: 60ml','Fresh lime: 1/2 cut','White sugar: 4 teaspoons']],
+      ['Champagne Cocktail','Contemporary Classics','Sparkling','Build','Flute','Orange slice & cherry',['Chilled champagne: 90ml','Cognac: 10ml','Angostura bitters: 2 dashes','Sugar cube: 1']],
+      ['Cosmopolitan','Contemporary Classics','Vodka','Shake & strain','Cocktail','Lime wheel',['Vodka citron: 40ml','Cointreau: 15ml','Cranberry juice: 30ml','Fresh lime juice: 15ml']],
+      ['Cuba Libre','Contemporary Classics','Rum','Build','Highball','Lime wedge',['White rum: 50ml','Cola: 120ml','Fresh lime juice: 10ml']],
+      ['French 75','Contemporary Classics','Gin','Shake & strain','Flute','Lemon twist',['Gin: 30ml','Fresh lemon juice: 15ml','Sugar syrup: 15ml','Champagne: 60ml']],
+      ['French Connection','Contemporary Classics','Brandy','Build','Old Fashioned','None',['Cognac: 35ml','Amaretto liqueur: 35ml']],
+      ['Godfather','Contemporary Classics','Whiskey','Build','Old Fashioned','None',['Scotch whisky: 35ml','Amaretto liqueur: 35ml']],
+      ['Godmother','Contemporary Classics','Vodka','Build','Old Fashioned','None',['Vodka: 35ml','Amaretto liqueur: 35ml']],
+      ['Golden Dream','Contemporary Classics','Liqueur','Shake & strain','Cocktail','None',['Grand Marnier: 20ml','Galliano: 20ml','Fresh orange juice: 20ml','Fresh cream: 10ml']],
+      ['Grasshopper','Contemporary Classics','Liqueur','Shake & strain','Cocktail','None',['Crème de cacao (white): 20ml','Crème de menthe (green): 20ml','Fresh cream: 20ml']],
+      ['Harvey Wallbanger','Contemporary Classics','Vodka','Build','Highball','Orange slice & cherry',['Vodka: 45ml','Galliano: 15ml','Fresh orange juice: 90ml']],
+      ['Hemingway Special','Contemporary Classics','Rum','Shake & strain','Cocktail','Grapefruit peel',['Rum: 60ml','Grapefruit juice: 40ml','Maraschino Luxardo: 15ml','Fresh lime juice: 15ml']],
+      ['Horse’s Neck','Contemporary Classics','Brandy','Build','Highball','Long lemon spiral',['Cognac: 40ml','Ginger ale: 120ml','Angostura bitters: Dash']],
+      ['Irish Coffee','Contemporary Classics','Whiskey','Build & float','Irish coffee','Whipped cream',['Irish whiskey: 50ml','Hot coffee: 120ml','Sugar syrup: 1 bar spoon','Chilled cream: 30ml']],
+      ['Kir','Contemporary Classics','Wine','Build','Flute','None',['Dry white wine: 90ml','Crème de cassis: 10ml']],
+      ['Long Island Iced Tea','Contemporary Classics','Vodka','Build','Highball','Lemon spiral',['Vodka: 15ml','Tequila: 15ml','White rum: 15ml','Cointreau: 15ml','Gin: 15ml','Lemon juice: 25ml','Simple syrup: 30ml']],
+      ['Mai Tai','Contemporary Classics','Rum','Shake & strain','Highball','Pineapple & mint',['White rum: 30ml','Dark rum: 30ml','Orange curaçao: 15ml','Orgeat syrup: 15ml','Fresh lime juice: 10ml']],
+      ['Margarita','Contemporary Classics','Tequila','Shake & strain','Cocktail','Salt rim',['Tequila: 50ml','Triple sec: 20ml','Fresh lime juice: 15ml']],
+      ['Mimosa','Contemporary Classics','Sparkling','Build','Flute','Orange twist',['Champagne: 75ml','Fresh orange juice: 75ml']],
+      ['Mint Julep','Contemporary Classics','Whiskey','Build','Highball','Mint sprig',['Bourbon whiskey: 60ml','Fresh mint: 4 leaves','Powdered sugar: 1 tsp','Water: 2 tsp']],
+      ['Mojito','Contemporary Classics','Rum','Muddle & build','Highball','Mint leaves & lime',['White rum: 45ml','Fresh lime juice: 20ml','Mint: 6 sprigs','White sugar: 2 tsp','Soda water: Top']],
+      ['Moscow Mule','Contemporary Classics','Vodka','Build','Highball','Lime slice',['Vodka: 45ml','Ginger beer: 120ml','Lime juice: 10ml']],
+      ['Piña Colada','Contemporary Classics','Rum','Blend','Hurricane','Pineapple & cherry',['White rum: 50ml','Coconut cream: 30ml','Fresh pineapple juice: 50ml']],
+      ['Pisco Sour','Contemporary Classics','Pisco','Shake & strain','Old Fashioned','Angostura drops',['Pisco: 60ml','Lemon juice: 30ml','Simple syrup: 20ml','Egg white: 1']],
+      ['Rose','Contemporary Classics','Wine','Stir & strain','Cocktail','Cherry',['Kirsch: 20ml','Dry vermouth: 40ml','Strawberry syrup: 3 dashes']],
+      ['Sea Breeze','Contemporary Classics','Vodka','Build','Highball','Orange & lime',['Vodka: 40ml','Cranberry juice: 120ml','Grapefruit juice: 30ml']],
+      ['Sex on the Beach','Contemporary Classics','Vodka','Build','Highball','Orange slice',['Vodka: 40ml','Peach schnapps: 20ml','Orange juice: 40ml','Cranberry juice: 40ml']],
+      ['Singapore Sling','Contemporary Classics','Gin','Shake & strain','Hurricane','Pineapple & cherry',['Gin: 30ml','Cherry liqueur: 15ml','Cointreau: 7.5ml','Bénédictine: 7.5ml','Pineapple juice: 120ml','Lime juice: 15ml','Grenadine: 10ml']],
+      ['Tequila Sunrise','Contemporary Classics','Tequila','Build','Highball','Orange & cherry',['Tequila: 45ml','Orange juice: 90ml','Grenadine syrup: 15ml']],
+      ['Vespa','Contemporary Classics','Vodka','Stir & strain','Cocktail','Lemon twist',['Gin: 45ml','Vodka: 15ml','Lillet Blanc: 7.5ml']],
+      ['White Lady','Contemporary Classics','Gin','Shake & strain','Cocktail','None',['Gin: 40ml','Triple sec: 30ml','Fresh lemon juice: 20ml']],
+      ['Barracuda','New Era Drinks','Rum','Shake & strain','Cocktail','Pineapple & cherry',['Gold rum: 45ml','Malibu: 15ml','Pineapple juice: 60ml','Prosecco: Top']],
+      ['Bee’s Knees','New Era Drinks','Gin','Shake & strain','Cocktail','Lemon twist',['Dry gin: 52.5ml','Honey syrup: 2 tsp','Fresh lemon juice: 22.5ml']],
+      ['Bramble','New Era Drinks','Gin','Build','Old Fashioned','Blackberry & lemon',['Gin: 40ml','Lemon juice: 15ml','Sugar syrup: 10ml','Crème de mûre: 15ml']],
+      ['Canchanchara','New Era Drinks','Rum','Shake & strain','Old Fashioned','Lime wedge',['Aguardiente: 60ml','Fresh lime juice: 15ml','Raw honey: 15ml']],
+      ['Dark ’n’ Stormy','New Era Drinks','Rum','Build','Highball','Lime wedge',['Dark rum: 60ml','Ginger beer: 100ml']],
+      ['Espresso Martini','New Era Drinks','Vodka','Shake & strain','Cocktail','Coffee beans',['Vodka: 50ml','Kahlúa: 30ml','Espresso: 1 shot']],
+      ['Fernandito','New Era Drinks','Bitter','Build','Highball','None',['Fernet-Branca: 50ml','Cola: Top']],
+      ['French Martini','New Era Drinks','Vodka','Shake & strain','Cocktail','Lemon peel spray',['Vodka: 45ml','Chambord: 15ml','Pineapple juice: 15ml']],
+      ['Illegal','New Era Drinks','Mezcal','Shake & strain','Cocktail','Lime wheel',['Mezcal: 30ml','Jamaica rum: 15ml','Falernum: 15ml','Maraschino: 1 bar spoon','Lime juice: 22.5ml','Simple syrup: 15ml']],
+      ['Lemon Drop Martini','New Era Drinks','Vodka','Shake & strain','Cocktail','Lemon slice & sugar rim',['Vodka: 25ml','Triple sec: 20ml','Fresh lemon juice: 15ml']],
+      ['Naked and Famous','New Era Drinks','Mezcal','Shake & strain','Cocktail','None',['Mezcal: 22.5ml','Yellow Chartreuse: 22.5ml','Aperol: 22.5ml','Fresh lime juice: 22.5ml']],
+      ['New York Sour','New Era Drinks','Whiskey','Shake & float','Old Fashioned','Red wine float',['Rye/Bourbon: 60ml','Simple syrup: 22.5ml','Lemon juice: 30ml','Dry red wine: 15ml']],
+      ['Old Cuban','New Era Drinks','Rum','Shake & strain','Cocktail','Mint leaves',['Aged rum: 45ml','Lime juice: 22.5ml','Simple syrup: 30ml','Bitters: 2 dashes','Mint: 6-8 leaves','Champagne: Top']],
+      ['Paloma','New Era Drinks','Tequila','Build','Highball','Lime wedge',['Reposado tequila: 60ml','Pink grapefruit juice: 40ml','Agave syrup: 15ml','Club soda: Top']],
+      ['Paper Plane','New Era Drinks','Whiskey','Shake & strain','Cocktail','None',['Bourbon: 30ml','Amaro Nonino: 30ml','Aperol: 30ml','Lemon juice: 30ml']],
+      ['Penicillin','New Era Drinks','Whiskey','Shake & float','Old Fashioned','Candied ginger',['Blended Scotch: 60ml','Islay single malt: 7.5ml','Lemon juice: 22.5ml','Honey-ginger syrup: 22.5ml']],
+      ['Pisco Punch','New Era Drinks','Pisco','Build','Cocktail','Pineapple',['Pisco: 60ml','Pineapple juice: 30ml','Lime juice: 20ml','Gum syrup: 20ml']],
+      ['Porn Star Martini','New Era Drinks','Vodka','Shake & strain','Cocktail','Passion fruit half',['Vanilla vodka: 45ml','Passion fruit liqueur: 15ml','Passion fruit purée: 30ml','Lime juice: 15ml','Prosecco: Side']],
+      ['Russian Spring Punch','New Era Drinks','Vodka','Shake & strain','Highball','Blackberry & lemon',['Vodka: 25ml','Crème de cassis: 15ml','Sugar syrup: 10ml','Lemon juice: 25ml','Sparkling wine: Top']],
+      ['Southside','New Era Drinks','Gin','Shake & strain','Cocktail','Mint sprig',['Gin: 60ml','Lime juice: 30ml','Simple syrup: 15ml','Mint: Leaves']],
+      ['Spicy Fifty','New Era Drinks','Vodka','Shake & strain','Cocktail','Red chili',['Vanilla vodka: 50ml','Elderflower cordial: 15ml','Lime juice: 15ml','Honey syrup: 10ml','Red chili: 2 slices']],
+      ['Suffering Bastard','New Era Drinks','Whiskey','Shake & strain','Collins','Mint & orange',['Cognac: 30ml','Gin: 30ml','Lime juice: 15ml','Bitters: 2 dashes','Ginger beer: Top']],
+      ['Tipperary','New Era Drinks','Whiskey','Stir & strain','Cocktail','Orange twist',['Irish whiskey: 50ml','Red vermouth: 25ml','Green Chartreuse: 15ml','Bitters: 2 dashes']],
+      ['Tommy’s Margarita','New Era Drinks','Tequila','Shake & strain','Old Fashioned','Lime wheel',['Reposado tequila: 45ml','Lime juice: 15ml','Agave nectar: 2 bar spoons']],
+      ['Trinidad Sour','New Era Drinks','Bitter','Shake & strain','Cocktail','None',['Angostura bitters: 45ml','Orgeat: 30ml','Lemon juice: 22.5ml','Rye whiskey: 15ml']],
+      ['Ve.n.to','New Era Drinks','Grappa','Shake & strain','Old Fashioned','Lemon peel',['White grappa: 45ml','Lemon juice: 22.5ml','Chamomile cordial: 15ml','Honey syrup: 10ml']],
+      ['Yellow Bird','New Era Drinks','Rum','Shake & strain','Cocktail','None',['White rum: 30ml','Galliano: 15ml','Triple sec: 15ml','Lime juice: 15ml']],
+    ].map(([name, category, baseSpirit, method, glass, garnish, ingredients], i) => ({
+      id: 'iba-' + (i + 1), name, category, baseSpirit, method, glass, garnish, ingredients
+    }));
+
+    const STORE_KEY = 'bar_bible_v1';
+    const defaultState = {
+      customRecipes: {},
+      whiskies: [
+        {
+          id: 'w-1',
+          name: 'The Glenlivet 12 YO',
+          region: 'Speyside / The Glenlivet',
+          oak: 'American oak (버번 캐스크 비중 높음) + European oak',
+          spec: '40% · Chill-filtered · Pernod Ricard Korea',
+          notes: '파인애플, 사과, 바닐라, 깔끔한 피니시'
+        }
+      ],
+      wines: [
+        {
+          id: 'wine-1',
+          name: 'Margaux (Sample)',
+          region: 'Bordeaux / 2019',
+          varietal: 'Cabernet Sauvignon, Merlot',
+          notes: '블랙커런트, 바이올렛, 세다, 고운 타닌'
+        }
+      ]
+    };
+
+    let state = loadState();
+    let currentCat = 'ALL';
+    let currentCocktailId = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        return raw ? { ...defaultState, ...JSON.parse(raw) } : structuredClone(defaultState);
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+    function saveState() {
+      localStorage.setItem(STORE_KEY, JSON.stringify(state));
+      renderStats();
+    }
+    function renderStats() {
+      document.getElementById('stats').textContent =
+        `IBA ${RAW_IBA.length} · 내 레시피 ${Object.keys(state.customRecipes).length}`;
+    }
+
+    function switchTab(tab) {
+      ['cocktails', 'whisky', 'wine'].forEach(t => {
+        document.getElementById('view-' + t).style.display = t === tab ? 'block' : 'none';
+        document.getElementById('tab-' + t).classList.toggle('active', t === tab);
+      });
+      if (tab === 'whisky') renderWhiskies();
+      if (tab === 'wine') renderWines();
+    }
+
+    function renderChips() {
+      const cats = ['ALL', 'The Unforgettables', 'Contemporary Classics', 'New Era Drinks'];
+      const wrap = document.getElementById('chips');
+      wrap.innerHTML = '';
+      cats.forEach(cat => {
+        const b = document.createElement('button');
+        b.className = 'chip' + (currentCat === cat ? ' active' : '');
+        b.textContent = cat === 'ALL' ? '전체' : cat.replace('The ', '');
+        b.onclick = () => { currentCat = cat; renderChips(); renderCocktails(); };
+        wrap.appendChild(b);
+      });
+    }
+
+    function renderCocktails() {
+      const q = document.getElementById('search').value.trim().toLowerCase();
+      const list = RAW_IBA.filter(c => {
+        const okCat = currentCat === 'ALL' || c.category === currentCat;
+        const okQ = !q || c.name.toLowerCase().includes(q) || c.baseSpirit.toLowerCase().includes(q);
+        return okCat && okQ;
+      });
+      const el = document.getElementById('cocktail-list');
+      el.innerHTML = list.map(c => {
+        const hasCustom = Boolean(state.customRecipes[c.id]);
+        return `
+          <div class="card" onclick="openCocktail('${c.id}')">
+            <div class="card-top">
+              <div class="card-title">${c.name}</div>
+              ${hasCustom ? '<span class="badge">MY SPEC</span>' : ''}
+            </div>
+            <div class="meta">${c.category} · ${c.baseSpirit} · ${c.glass}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openCocktail(id) {
+      const c = RAW_IBA.find(x => x.id === id);
+      if (!c) return;
+      currentCocktailId = id;
+      document.getElementById('cm-title').textContent = c.name;
+      const custom = state.customRecipes[id];
+
+      document.getElementById('cm-dual').innerHTML = `
+        <div class="pane">
+          <h3>IBA 공식</h3>
+          <div class="meta">기법: ${c.method}</div>
+          <div class="meta">글라스: ${c.glass}</div>
+          <div class="meta">가니쉬: ${c.garnish}</div>
+          <ul>${c.ingredients.map(i => `<li>${i}</li>`).join('')}</ul>
+        </div>
+        <div class="pane custom">
+          <h3>내 레시피</h3>
+          ${custom ? `
+            <div class="meta"><strong>${custom.title}</strong></div>
+            <div class="meta">기법: ${custom.method}</div>
+            <div class="meta">글라스: ${custom.glass}</div>
+            <div class="meta">가니쉬: ${custom.garnish}</div>
+            <ul>${custom.ingredients.map(i => `<li>${i}</li>`).join('')}</ul>
+            ${custom.memo ? `<div class="note">메모: ${custom.memo}</div>` : ''}
+          ` : '<div class="meta">아직 등록된 내 레시피가 없습니다. 오른쪽 버튼에서 추가하세요.</div>'}
+        </div>
+      `;
+
+      document.getElementById('ed-title').value = custom?.title || `${c.name} (House Spec)`;
+      document.getElementById('ed-method').value = custom?.method || c.method;
+      document.getElementById('ed-glass').value = custom?.glass || c.glass;
+      document.getElementById('ed-garnish').value = custom?.garnish || c.garnish;
+      document.getElementById('ed-ingredients').value = (custom?.ingredients || c.ingredients).join('\n');
+      document.getElementById('ed-memo').value = custom?.memo || '';
+
+      setDetailMode('dual');
+      document.getElementById('cocktail-modal').classList.add('open');
+    }
+
+    function setDetailMode(mode) {
+      document.getElementById('cm-dual').style.display = mode === 'dual' ? 'grid' : 'none';
+      document.getElementById('cm-edit').style.display = mode === 'edit' ? 'block' : 'none';
+      document.getElementById('btn-dual').classList.toggle('btn-ghost', mode !== 'dual');
+      document.getElementById('btn-edit').classList.toggle('btn-ghost', mode !== 'edit');
+    }
+
+    function saveCustomRecipe() {
+      if (!currentCocktailId) return;
+      state.customRecipes[currentCocktailId] = {
+        title: document.getElementById('ed-title').value.trim() || 'Custom',
+        method: document.getElementById('ed-method').value.trim(),
+        glass: document.getElementById('ed-glass').value.trim(),
+        garnish: document.getElementById('ed-garnish').value.trim(),
+        ingredients: document.getElementById('ed-ingredients').value.split('\n').map(s => s.trim()).filter(Boolean),
+        memo: document.getElementById('ed-memo').value.trim(),
+      };
+      saveState();
+      renderCocktails();
+      openCocktail(currentCocktailId);
+    }
+
+    function renderWhiskies() {
+      document.getElementById('whisky-list').innerHTML = state.whiskies.map(w => `
+        <div class="card">
+          <div class="card-title">${w.name}</div>
+          <div class="meta">${w.region} · ${w.spec || ''}</div>
+          <div class="note">Oak: ${w.oak || '-'}</div>
+          ${w.notes ? `<div class="note">${w.notes}</div>` : ''}
+        </div>
+      `).join('');
+    }
+    function openWhiskyModal() { document.getElementById('whisky-modal').classList.add('open'); }
+    function addWhisky() {
+      const name = document.getElementById('w-name').value.trim();
+      if (!name) return;
+      state.whiskies.unshift({
+        id: 'w-' + Date.now(),
+        name,
+        region: document.getElementById('w-region').value.trim(),
+        oak: document.getElementById('w-oak').value.trim(),
+        spec: document.getElementById('w-spec').value.trim(),
+        notes: document.getElementById('w-notes').value.trim(),
+      });
+      saveState();
+      closeModal('whisky-modal');
+      renderWhiskies();
+    }
+
+    function renderWines() {
+      document.getElementById('wine-list').innerHTML = state.wines.map(w => `
+        <div class="card">
+          <div class="card-title">${w.name}</div>
+          <div class="meta">${w.region} · ${w.varietal || ''}</div>
+          ${w.notes ? `<div class="note">${w.notes}</div>` : ''}
+        </div>
+      `).join('');
+    }
+    function openWineModal() { document.getElementById('wine-modal').classList.add('open'); }
+    function addWine() {
+      const name = document.getElementById('wine-name').value.trim();
+      if (!name) return;
+      state.wines.unshift({
+        id: 'wine-' + Date.now(),
+        name,
+        region: document.getElementById('wine-region').value.trim(),
+        varietal: document.getElementById('wine-varietal').value.trim(),
+        notes: document.getElementById('wine-notes').value.trim(),
+      });
+      saveState();
+      closeModal('wine-modal');
+      renderWines();
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function exportBackup() {
+      const text = JSON.stringify(state);
+      navigator.clipboard?.writeText(text);
+      alert('JSON 백업 데이터를 클립보드에 복사했습니다. 저에게 붙여넣으시면 위스키·와인 항목을 한 번에 추가해 드릴 수 있습니다.');
+    }
+    function importBackup() {
+      const raw = prompt('복원할 JSON 문자열을 붙여넣으세요.');
+      if (!raw) return;
+      try {
+        const parsed = JSON.parse(raw);
+        state = { ...defaultState, ...parsed };
+        saveState();
+        renderCocktails();
+        renderWhiskies();
+        renderWines();
+        alert('복원 완료');
+      } catch {
+        alert('JSON 형식이 올바르지 않습니다.');
+      }
+    }
+
+    document.getElementById('search').addEventListener('input', renderCocktails);
+    renderStats();
+    renderChips();
+    renderCocktails();
+  </script>
+</body>
+</html>
